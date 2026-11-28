@@ -103,15 +103,15 @@ The integration suite obtains signed access and negative-test tokens from the co
 - Record ownership and hidden-record visibility helpers: `app/main.py` lines **121–215**.
 - Post update/delete row-level checks: `app/main.py` lines **392–431**.
 - Comment update/delete row-level checks: `app/main.py` lines **606–647**.
-- List/search/export hidden-content filtering: `app/main.py` lines **290–387** and **475–582**; timeline filtering: `app/main.py` lines **778–831**.
-- Moderation role and scope membership checks: `app/main.py` lines **232–243** and **708–772**.
+- List/search/export hidden-content filtering: `app/main.py` lines **290–387** and **475–582**. Timeline filtering: `app/main.py` lines **780–833**.
+- Moderation authorization: `app/main.py` lines **232–243** for scope checks, **653–703** for the post and comment report handlers, and **710–774** for the dedicated moderation handlers.
 - AES-256-GCM note encryption/decryption and moderator access checks: `app/security.py` lines **137–162**, **199–201**; response filtering: `app/main.py` lines **93–119**.
 - Comment export row/byte/depth caps: `app/main.py` lines **53–55**, **151–194**, and **475–582**.
 - Database configuration, migration, and audit model: `app/database.py`, `app/models.py`.
 
 ## Verification record
 
-- `python -m pytest -q tests/discussion_posts_integration.py`: **12 passed**, with one existing Starlette `python_multipart` pending-deprecation warning.
+- Post-measured integration test run (`python -m pytest -q tests/discussion_posts_integration.py`): **12 passed, 1 warning in 3.15 seconds**. The warning came from Starlette's test client using a deprecated AnyIO alias. The suite verifies that a `student_peer` receives `403` and leaves both report statuses unchanged, and that a faculty instructor can still report a post and a comment.
 - `docker compose -f secure-codebase/docker-compose.yml config --quiet`: passed.
 - `docker compose -f secure-codebase/docker-compose.yml build`: passed; `secure-codebase-app` built successfully.
 - `python3 -m compileall -q secure-codebase/app secure-codebase/tests` and `git diff --check -- secure-codebase`: passed.

@@ -655,6 +655,7 @@ def report_discussion_post(
     db: DatabaseSession,
     actor: CurrentActor,
 ) -> ModerationStatusResponse:
+    require_moderator(actor)
     post = get_visible_post(post_id, db, actor)
     if post.moderation_state == "active":
         previous_state = post.moderation_state
@@ -683,6 +684,7 @@ def report_discussion_comment(
     db: DatabaseSession,
     actor: CurrentActor,
 ) -> ModerationStatusResponse:
+    require_moderator(actor)
     comment = get_comment_for_post(post_id, comment_id, db, actor)
     if comment.moderation_state == "active":
         previous_state = comment.moderation_state

@@ -666,8 +666,40 @@ def test_post_reporting_and_hidden_root_visibility() -> None:
             comment_id = UUID(comment["comment_id"])
             assert comment["moderation_state"] == "active"
 
+            ordinary_user_headers = auth_headers(
+                "ordinary-reporter",
+                ("student_peer",),
+            )
+            post_report_url = f"/api/v1/discussions/posts/{post_id}/report"
+            comment_report_url = (
+                f"/api/v1/discussions/posts/{post_id}/comments/{comment_id}/report"
+            )
+            denied_post_report = client.post(
+                post_report_url,
+                headers=ordinary_user_headers,
+            )
+            assert denied_post_report.status_code == 403
+            assert client.get(f"/api/v1/discussions/posts/{post_id}").json()[
+                "moderation_state"
+            ] == "active"
+
+            denied_comment_report = client.post(
+                comment_report_url,
+                headers=ordinary_user_headers,
+            )
+            assert denied_comment_report.status_code == 403
+            assert client.get(
+                f"/api/v1/discussions/posts/{post_id}/comments/{comment_id}"
+            ).json()["moderation_state"] == "active"
+
+            authorized_comment_report = client.post(comment_report_url)
+            assert authorized_comment_report.status_code == 200
+            assert authorized_comment_report.json() == {
+                "moderation_state": "reported"
+            }
+
             report_response = client.post(
-                f"/api/v1/discussions/posts/{post_id}/report"
+                post_report_url
             )
             assert report_response.status_code == 200
             assert report_response.json() == {"moderation_state": "reported"}
