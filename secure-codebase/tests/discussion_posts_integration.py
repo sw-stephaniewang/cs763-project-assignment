@@ -668,7 +668,7 @@ def test_post_reporting_and_hidden_root_visibility() -> None:
 
             ordinary_user_headers = auth_headers(
                 "ordinary-reporter",
-                ("student_peer",),
+                ("student",),
             )
             post_report_url = f"/api/v1/discussions/posts/{post_id}/report"
             comment_report_url = (
@@ -714,7 +714,7 @@ def test_post_reporting_and_hidden_root_visibility() -> None:
 
             unauthorized_moderation = client.put(
                 f"/api/v1/discussions/moderation/posts/{post_id}",
-                headers=auth_headers("reporter", ("student_peer",)),
+                headers=auth_headers("reporter", ("student",)),
                 json={"moderation_state": "hidden_by_moderator"},
             )
             assert unauthorized_moderation.status_code == 403
@@ -730,7 +730,7 @@ def test_post_reporting_and_hidden_root_visibility() -> None:
             }
 
             assert client.get(f"/api/v1/discussions/posts/{post_id}").status_code == 200
-            outsider = TestClient(app, sub="observer", roles=("student_peer",))
+            outsider = TestClient(app, sub="observer", roles=("student",))
             assert outsider.get(
                 f"/api/v1/discussions/posts/{post_id}"
             ).status_code == 404
@@ -862,7 +862,7 @@ def test_hidden_comment_suppresses_nested_replies_only() -> None:
                 "moderation_state": "hidden_by_moderator"
             }
 
-            outsider = TestClient(app, sub="observer", roles=("student_peer",))
+            outsider = TestClient(app, sub="observer", roles=("student",))
             list_response = outsider.get(comments_url)
             assert list_response.status_code == 200
             assert [UUID(comment["comment_id"]) for comment in list_response.json()] == [
@@ -1046,7 +1046,7 @@ def test_course_and_lab_timelines_include_associated_projects() -> None:
                     [lab_unrelated, lab_hidden],
                 ),
             ):
-                outsider = TestClient(app, sub="observer", roles=("student_peer",))
+                outsider = TestClient(app, sub="observer", roles=("student",))
                 response = outsider.get(
                     f"/api/v1/discussions/scopes/{scope_url}/{scope_id}/timeline"
                 )
@@ -1114,7 +1114,7 @@ def test_owner_checks_and_verified_ownership() -> None:
     post_id: UUID | None = None
 
     try:
-        with TestClient(app, sub="owner", roles=("student_peer",)) as owner:
+        with TestClient(app, sub="owner", roles=("student",)) as owner:
             response = owner.post(
                 "/api/v1/discussions/posts",
                 json={
@@ -1139,7 +1139,7 @@ def test_owner_checks_and_verified_ownership() -> None:
             assert comment_response.status_code == 201
             comment_id = UUID(comment_response.json()["comment_id"])
 
-        with TestClient(app, sub="visitor", roles=("student_peer",)) as visitor:
+        with TestClient(app, sub="visitor", roles=("student",)) as visitor:
             assert visitor.get(
                 f"/api/v1/discussions/posts/{post_id}"
             ).status_code == 200
@@ -1191,7 +1191,7 @@ def test_verified_moderation_and_encrypted_notes_audit() -> None:
     comment_note = "The comment contains personal information"
 
     try:
-        with TestClient(app, sub="author", roles=("student_peer",)) as author:
+        with TestClient(app, sub="author", roles=("student",)) as author:
             forbidden_announcement = author.post(
                 "/api/v1/discussions/posts",
                 json={
@@ -1224,7 +1224,7 @@ def test_verified_moderation_and_encrypted_notes_audit() -> None:
             assert comment.status_code == 201
             comment_id = UUID(comment.json()["comment_id"])
 
-        with TestClient(app, sub="impostor", roles=("student_peer",)) as impostor:
+        with TestClient(app, sub="impostor", roles=("student",)) as impostor:
             spoofed = impostor.put(
                 f"/api/v1/discussions/moderation/posts/{post_id}",
                 headers={"X-Moderator-Role": "faculty"},
@@ -1304,7 +1304,7 @@ def test_verified_moderation_and_encrypted_notes_audit() -> None:
                 f"{comments_url}/{comment_id}"
             ).json()["moderation_note"] == comment_note
 
-        with TestClient(app, sub="author", roles=("student_peer",)) as author:
+        with TestClient(app, sub="author", roles=("student",)) as author:
             hidden_post = author.get(f"/api/v1/discussions/posts/{post_id}")
             assert hidden_post.status_code == 200
             assert hidden_post.json()["moderation_note"] is None
@@ -1312,7 +1312,7 @@ def test_verified_moderation_and_encrypted_notes_audit() -> None:
             assert hidden_comment.status_code == 200
             assert hidden_comment.json()["moderation_note"] is None
 
-        with TestClient(app, sub="outsider", roles=("student_peer",)) as outsider:
+        with TestClient(app, sub="outsider", roles=("student",)) as outsider:
             assert outsider.get(
                 f"/api/v1/discussions/posts/{post_id}"
             ).status_code == 404
@@ -1380,14 +1380,16 @@ def test_comment_export_has_a_hard_row_limit() -> None:
                 )
 
 
-def test_course_membership_limits_moderation_and_note_access() -> None:
+def test_faculty_can_moderate_without_course_membership_but_note_access_is_scoped() -> None:
     post_id: UUID | None = None
     scope_id = uuid4()
     variable = "MOCK_COURSE_MEMBERSHIPS_JSON"
     previous_memberships = os.environ.get(variable)
 
     try:
-        with TestClient(app, sub="course-author", roles=("student_peer",)) as author:
+        os.environ[variable] = "{}"
+
+        with TestClient(app, sub="course-author", roles=("student",)) as author:
             response = author.post(
                 "/api/v1/discussions/posts",
                 json={
@@ -1406,14 +1408,14 @@ def test_course_membership_limits_moderation_and_note_access() -> None:
             sub="unassigned-faculty",
             roles=("faculty_instructor",),
         ) as unassigned:
-            denied = unassigned.put(
+            moderated = unassigned.put(
                 f"/api/v1/discussions/moderation/posts/{post_id}",
                 json={
                     "moderation_state": "hidden_by_moderator",
                     "moderation_note": "Restricted moderation note",
                 },
             )
-            assert denied.status_code == 403
+            assert moderated.status_code == 200
 
         os.environ[variable] = json.dumps(
             {"assigned-faculty": [str(scope_id)]}
@@ -1423,14 +1425,6 @@ def test_course_membership_limits_moderation_and_note_access() -> None:
             sub="assigned-faculty",
             roles=("faculty_instructor",),
         ) as assigned:
-            moderated = assigned.put(
-                f"/api/v1/discussions/moderation/posts/{post_id}",
-                json={
-                    "moderation_state": "hidden_by_moderator",
-                    "moderation_note": "Restricted moderation note",
-                },
-            )
-            assert moderated.status_code == 200
             assert assigned.get(
                 f"/api/v1/discussions/posts/{post_id}"
             ).json()["moderation_note"] == "Restricted moderation note"

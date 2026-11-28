@@ -39,7 +39,6 @@ from app.security import (
     decrypt_moderation_note,
     encrypt_moderation_note,
     require_moderator,
-    scope_member,
     validate_security_config,
 )
 
@@ -227,19 +226,6 @@ def get_comment_for_moderation(
             detail="Discussion comment not found",
         )
     return comment
-
-
-def require_scope_moderator(
-    actor: Actor,
-    scope_type: str,
-    scope_id: UUID,
-) -> None:
-    require_moderator(actor)
-    if not actor.is_admin and not scope_member(actor, scope_type, scope_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Faculty instructor is not assigned to this course or lab",
-        )
 
 
 @app.post(
@@ -715,7 +701,6 @@ def moderate_discussion_post(
 ) -> ModerationStatusResponse:
     require_moderator(actor)
     post = get_post_or_404(post_id, db)
-    require_scope_moderator(actor, post.scope_type, post.scope_id)
     previous_state = post.moderation_state
     post.moderation_state = moderation_update.moderation_state
     post.moderation_actor_sub = actor.sub
@@ -751,7 +736,6 @@ def moderate_discussion_comment(
     require_moderator(actor)
     post = get_post_or_404(post_id, db)
     comment = get_comment_for_moderation(post_id, comment_id, db)
-    require_scope_moderator(actor, post.scope_type, post.scope_id)
     previous_state = comment.moderation_state
     comment.moderation_state = moderation_update.moderation_state
     comment.moderation_actor_sub = actor.sub
