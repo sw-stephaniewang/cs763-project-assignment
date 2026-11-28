@@ -100,7 +100,7 @@ jobs:
           --metrics off
           --json-output reports/semgrep.json
           --no-error
-          functional-codebase/app/ 2>&1 | tee reports/semgrep.log
+          secure-codebase/app/ 2>&1 | tee reports/semgrep.log
 
       - name: Validate SonarQube configuration
         id: sonar_config
@@ -142,8 +142,8 @@ jobs:
           args: >-
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-            -Dsonar.sources=functional-codebase/app
-            -Dsonar.tests=functional-codebase/tests
+            -Dsonar.sources=secure-codebase/app
+            -Dsonar.tests=secure-codebase/tests
             -Dsonar.python.version=3.13
 
       - name: Scan with SonarQube Server
@@ -157,8 +157,8 @@ jobs:
         with:
           args: >-
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.sources=functional-codebase/app
-            -Dsonar.tests=functional-codebase/tests
+            -Dsonar.sources=secure-codebase/app
+            -Dsonar.tests=secure-codebase/tests
             -Dsonar.python.version=3.13
 
       - name: Wait for SonarQube background processing
