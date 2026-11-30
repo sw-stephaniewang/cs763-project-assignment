@@ -206,3 +206,9 @@ I paraphrased my questions and summarized how I used ChatGPT’s responses. I us
 - **What I asked:** I asked Claude to review my PA3 repository before I pushed it and identify any gaps in the code, documentation, or verification evidence.
 - **What Claude reported:** It checked the source headers, README line references, Semgrep reports, and commit labels. It flagged that my PA3 AI history did not record its review and that my journal could be more specific about the security tests I ran.
 - **How I used it:** I updated this AI history to record the review. I compared its feedback with my integration suite to identify which results I could already document and which checks still needed separate verification.
+
+### 2026-11-29 — Revise the PA2 diagram and STRIDE matrix
+
+- **What I asked:** I asked ChatGPT how to apply feedback to the PA2 diagram and STRIDE matrix.
+- **How ChatGPT helped:** It suggested showing posts and timelines, comments, reporting and moderation, and comment export as separate processes, along with database configuration and application logs.
+- **What I checked:** I checked that each of those areas had a matching STRIDE row and that the diagram showed the application using the database URL to open its PostgreSQL connection. I committed the revision on `pa3-own` in `5567575`.

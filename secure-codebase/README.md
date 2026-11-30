@@ -117,6 +117,7 @@ The integration suite obtains signed access and negative-test tokens from the co
 - Earlier integration attempts failed while updating expectations for hidden-thread reply blocking and while fixing a test's missing `project_id`; a later attempt found a search assertion using a non-unique keyword against persistent test data. The behavior/test setup was corrected and the final full run passed.
 - Starting the new Compose database failed because port `127.0.0.1:55432` was already held by the existing healthy `functional-codebase-db-1` container. Integration tests ran against that existing PostgreSQL instance; the secured service image itself built successfully.
 - The post-measured Trivy filesystem scan of `secure-codebase/` reported 0 findings in `requirements.txt`. The raw report is in `evidence/pa3-secure-trivy.json` at the repository root.
+- Release verification: Docker Compose built the secured app image in 2.8 seconds. The authenticated integration suite finished with **12 passed, 1 warning in 3.01 seconds**.
 
 ## Deployment notes
 

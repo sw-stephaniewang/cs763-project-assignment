@@ -7,6 +7,7 @@
 - **AI assistance:** I asked ChatGPT to compare the assignment rubric with my PA2 code and help draft the data flow diagram, attack surface map, STRIDE analysis, abuse cases, and mitigations.
 - **Analysis scope:** Domain 4 Research Blog & Project Discussion Board, PA2 baseline on `assignment-2`.
 - **Evidence:** This analysis uses source review of the FastAPI routes, database models, request schemas, and integration tests. The risks below are based on the baseline design.
+- **PA3 revision:** I used ChatGPT to help break the PA2 diagram into posts and timelines, comments, reporting and moderation, and comment export, and to show database configuration and application logs. I added a STRIDE row for each area in commit `5567575` to address Steve’s PA2 feedback.
 
 ## 1. Security Requirements
 
