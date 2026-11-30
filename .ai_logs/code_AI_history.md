@@ -2,11 +2,11 @@
 
 ## AI Usage Log
 
-- **Estimated conceptual AI contribution to this document:** 85%
-- **GitHub Copilot Agent mode in VS Code:** I used Copilot to build the PA2 discussion board, add integration tests, update course and lab timelines, and configure GitHub Actions.
-- **ChatGPT:** I used ChatGPT to understand the PA2 requirements, draft prompts, interpret scan results, and organize the SAST report, security analysis, and AI logs. I also asked it to check the feedback on my SAST report against the assignment rubric.
-- **Claude:** I used Claude to interpret my local MF-1 results and review the SAST report.
-- **My work:** I set up the branch, reviewed the generated changes, reran integration tests, checked the hosted scan results, and tested MF-1 locally.
+- **Estimated conceptual AI contribution:** Approximately 85% for the original PA2 log. For PA3, I recorded my estimates in the individual deliverables.
+- **GitHub Copilot:** I used Copilot to implement and test changes for PA2 and to run the measured PA3 remediation on my service and the peer service. The PA3 prompts and response summaries are recorded under “PA3 — Manual Copilot Log.”
+- **ChatGPT:** I used ChatGPT to help explain the PA2 findings and organize the documentation. For PA3, I used it to work through the requirements, review the verification evidence, and draft and revise the project documents.
+- **Claude:** I used Claude to interpret my PA2 scan results and review the SAST report. For PA3, I used it to review my repository, documentation, and verification evidence before pushing.
+- **My work:** I reviewed the generated code, checked the results against the assignment requirements, corrected the authorization behavior and test roles in my own service, reran the tests, and recorded which findings remained open.
 
 ## GitHub Copilot
 
@@ -200,3 +200,9 @@ I paraphrased my questions and summarized how I used ChatGPT’s responses. I us
 - **What I asked:** I asked ChatGPT to compare my journal and manual Copilot log with the updated template and help me organize my review notes.
 - **How ChatGPT helped:** It helped identify date placeholders, organize the dated prompt summaries, and clarify which results came from my own verification.
 - **What I did:** I filled in the dates from my run records and labeled the manual Copilot log as a reconstruction. I recorded the peer GCM finding as unresolved because my second Semgrep scan still reported it after Copilot reported that the tests passed and the image built.
+
+### 2026-11-29 — Pre-push review
+
+- **What I asked:** I asked Claude to review my PA3 repository before I pushed it and identify any gaps in the code, documentation, or verification evidence.
+- **What Claude reported:** It checked the source headers, README line references, Semgrep reports, and commit labels. It flagged that my PA3 AI history did not record its review and that my journal could be more specific about the security tests I ran.
+- **How I used it:** I updated this AI history to record the review. I compared its feedback with my integration suite to identify which results I could already document and which checks still needed separate verification.
