@@ -1,0 +1,38 @@
+# Stack: Docker Compose, FastAPI, PostgreSQL
+# Tool: GitHub Copilot Agent mode
+# Prompt summary: Configure the secured app and PostgreSQL with explicit runtime settings and local ports.
+# Estimated AI contribution: 90%
+# Human verification: Compose configuration and image build passed. The secured database startup hit a local port conflict, so integration tests used the existing PostgreSQL container.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: discussion_board
+      POSTGRES_USER: ${POSTGRES_USER:-discussion_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d discussion_board"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      MODERATION_ENCRYPTION_KEY: ${MODERATION_ENCRYPTION_KEY}
+      JWT_JWK_SET_URI: ${JWT_JWK_SET_URI:-http://host.docker.internal:9000/.well-known/jwks.json}
+      JWT_ISSUER: ${JWT_ISSUER:-http://localhost:9000}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-cs763-api}
+      MOCK_COURSE_MEMBERSHIPS_JSON: ${MOCK_COURSE_MEMBERSHIPS_JSON:-{}}
+      MOCK_LAB_MEMBERSHIPS_JSON: ${MOCK_LAB_MEMBERSHIPS_JSON:-{}}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
