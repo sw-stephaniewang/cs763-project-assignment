@@ -95,34 +95,58 @@ In the tables below, the API routes are relative to `/api/v1/discussions`. I mar
 The client is outside the API trust boundary. PostgreSQL is in a separate trust zone because access to it allows direct reads and writes of stored application data.
 
 ```mermaid
-flowchart LR
+flowchart TD
     C["Student or faculty API client"]
 
-    subgraph API["API trust zone"]
-        P["FastAPI discussion board"]
+    subgraph API["FastAPI trust zone"]
+        P["Posts and timelines"]
+        R["Comments"]
+        M["Reporting and moderation"]
+        E["Comment export"]
+        CFG["Database configuration"]
+        DB_CONN["API database connection"]
+        LOG["Application logs"]
     end
 
     subgraph DB["Database trust zone"]
         D[("PostgreSQL")]
     end
 
-    C -->|"Post and comment data, IDs, filters, role header"| P
-    P -->|"Posts, comments, timelines, exports, errors"| C
-    P -->|"Queries and writes"| D
-    D -->|"Rows and transaction results"| P
+    C <-->|"Post data, scope filters, timeline results"| P
+    C <-->|"Comment data and thread results"| R
+    C <-->|"Report or moderation request, mock role header, result"| M
+    C <-->|"Post ID, export filters, text download"| E
+
+    P <-->|"Posts and scope associations"| DB_CONN
+    R <-->|"Comments and parent references"| DB_CONN
+    M <-->|"Moderation state reads and writes"| DB_CONN
+    E <-->|"Rows for export"| DB_CONN
+
+    CFG -->|"Database URL"| DB_CONN
+    DB_CONN <-->|"Queries, writes, and results"| D
+
+    P --> LOG
+    R --> LOG
+    M --> LOG
+    E --> LOG
 ```
 
 PostgreSQL stores posts, comments, moderation states, and project associations with courses and labs. The FastAPI service uses those associations to assemble timeline responses. The mock faculty role crosses the client-to-API boundary as request data.
 
 ## 6. STRIDE Matrix
 
-| DFD element               | Spoofing                                                               | Tampering                                                                    | Repudiation                                                                                                    | Information disclosure                                                                                                     | Denial of service                                                         | Elevation of privilege                                                                           |
-| ------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Client**                | A caller can claim another author's handle or a faculty role.          | A caller controls submitted content, IDs, filters, and headers.              | A caller can deny making an action if it was never linked to a verified identity.                              | A caller may request data from another scope.                                                                              | A caller can repeatedly request lists, reports, or exports.               | A caller may be treated as faculty based on an unverified role.                                  |
-| **Client ↔ API flow**     | A request can carry an unverified identity or authority claim.         | Request fields may direct the service to a different object or scope.        | Requests lack reliable attribution without verified actor IDs and audit records.                               | Responses may carry private content across the boundary.                                                                   | Large or repeated requests increase processing and response costs.        | The moderation header crosses into a privileged decision.                                        |
-| **FastAPI service**       | Author and moderator claims need to be tied to verified identity.      | Write routes need object-level checks before changing stored records.        | Sensitive changes need an audit trail that records the actor and outcome.                                      | Reads and exports need consistent scope authorization. Stored rich text also requires safe handling by a rendering client. | Unbounded results and repeated queries can consume resources.             | Moderation needs a verified faculty role and a scope check.                                      |
-| **API ↔ PostgreSQL flow** | Database connections depend on the configured database identity.       | A connection with write privileges can alter posts, states, or associations. | Application actions can share one database identity, so actor attribution must be recorded by the application. | Queries and returned rows contain private content. Protect the connection if it crosses a network.                         | Expensive queries or too many connections can exhaust database resources. | An overly privileged application account can exceed the access needed for normal API operations. |
-| **PostgreSQL**            | Someone with valid database credentials can act as that database role. | Direct writes can change or delete records and associations.                 | Database history alone may not identify the API user responsible for a change.                                 | Direct reads can expose posts, comments, and associations.                                                                 | Unrestricted storage growth or expensive queries can affect availability. | A broad database role can modify more data or schema objects than the application needs.         |
+| DFD element                  | Spoofing                                                                              | Tampering                                                                                  | Repudiation                                                                                                    | Information disclosure                                                                             | Denial of service                                                         | Elevation of privilege                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Client**                   | A caller can claim another author's handle or a faculty role.                         | A caller controls submitted content, IDs, filters, and headers.                            | A caller can deny making an action if it was never linked to a verified identity.                              | A caller may request data from another scope.                                                      | A caller can repeatedly request lists, reports, or exports.               | A caller may be treated as faculty based on an unverified role.                                  |
+| **Client ↔ API flow**        | A request can carry an unverified identity or authority claim.                        | Request fields may direct the service to a different object or scope.                      | Requests lack reliable attribution without verified actor IDs and audit records.                               | Responses may carry private content across the boundary.                                           | Large or repeated requests increase processing and response costs.        | The moderation header crosses into a privileged decision.                                        |
+| **Posts and timelines**      | The API can accept a caller-supplied author handle without verifying identity.        | A caller may change a post they do not own if the write handler skips the ownership check. | Edits and deletions may lack a reliable record of the actor.                                                   | Timeline results can expose hidden posts if filtering is inconsistent.                             | Broad timeline queries can consume database and API resources.            | Missing ownership checks can let a regular caller modify another author’s post.                  |
+| **Comments**                 | A caller can submit another person’s author handle.                                   | A caller may modify another user’s comment if ownership is unchecked.                      | Comment edits or deletions may be difficult to attribute.                                                      | A comment thread can expose hidden comments if its visibility checks are incomplete.               | Deep or large reply trees can increase processing time.                   | Missing ownership checks can let a caller act as the comment owner.                              |
+| **Reporting and moderation** | A caller can claim the faculty role through the mock role header.                     | Misused moderation routes can change a record’s visibility or status.                      | Without a reliable actor record, a caller can deny making a moderation change.                                 | Inconsistent status checks can expose hidden content.                                              | Repeated report requests can generate unnecessary database work.          | Trusting a client-supplied faculty role can grant moderator privileges.                          |
+| **Comment export**           | Caller identity and role affect which comments should be included.                    | Request parameters can select a post or filter outside the caller’s intended scope.        | An export may be difficult to attribute if the app does not record the caller.                                 | The download can expose hidden comments if it applies different visibility rules from other reads. | An unbounded export can consume memory and processing time.               | Missing visibility checks can grant access to restricted comments through the download.          |
+| **Database configuration**   | A shared fallback database identity makes individual connections harder to attribute. | Altering the database URL can redirect the application to another database.                | Untracked configuration changes can make connection failures difficult to explain.                             | Hard-coded fallback credentials are visible to anyone who can read the source.                     | Invalid connection settings can prevent the application from starting.    | An overly privileged database account can grant broader access than the API needs.               |
+| **Application logs**         | Unverified caller details can make log entries misleading.                            | Someone with write access to logs can alter or remove entries.                             | Missing actor IDs and outcomes make sensitive actions harder to reconstruct.                                   | Logging request bodies, headers, or settings can expose sensitive data.                            | Excessive logging can consume storage.                                    | Overly broad log-access permissions can expose operational details.                              |
+| **API ↔ PostgreSQL flow**    | Database connections depend on the configured database identity.                      | A connection with write privileges can alter posts, states, or associations.               | Application actions can share one database identity, so actor attribution must be recorded by the application. | Queries and returned rows contain private content. Protect the connection if it crosses a network. | Expensive queries or too many connections can exhaust database resources. | An overly privileged application account can exceed the access needed for normal API operations. |
+| **PostgreSQL**               | Someone with valid database credentials can act as that database role.                | Direct writes can change or delete records and associations.                               | Database history alone may not identify the API user responsible for a change.                                 | Direct reads can expose posts, comments, and associations.                                         | Unrestricted storage growth or expensive queries can affect availability. | A broad database role can modify more data or schema objects than the application needs.         |
 
 The first three abuse cases reflect gaps visible in the baseline API design. The database and transport risks describe conditions to account for if the service moves beyond local development.
 
