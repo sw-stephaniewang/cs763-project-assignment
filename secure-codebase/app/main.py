@@ -2,7 +2,7 @@
 # Tool: GitHub Copilot Agent mode
 # Prompt summary: Secure the discussion board API while preserving its features.
 # Estimated AI contribution: 90%
-# Human verification: Pending integration tests.
+# Human verification: I ran the suite against PostgreSQL with the course mock issuer. All 12 tests passed with one Starlette/AnyIO deprecation warning.
 
 from contextlib import asynccontextmanager
 from datetime import datetime

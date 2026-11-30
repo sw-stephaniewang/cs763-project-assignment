@@ -3,8 +3,7 @@
 # Prompt summary: Verify authenticated API behavior, authorization,
 # encryption, audit events, resource limits, and existing discussion features.
 # Estimated AI contribution: 90%
-# Human verification: Run the suite against PostgreSQL and the course issuer.
-
+# Human verification: I ran the suite against PostgreSQL with the course mock issuer. All 12 tests passed with one Starlette/AnyIO deprecation warning.
 
 from datetime import datetime, timedelta, timezone
 import base64

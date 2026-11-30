@@ -1,10 +1,10 @@
 # Stack: Python, FastAPI, Pydantic
 # Tool: GitHub Copilot Agent mode
-# Prompt summary: Define the request and response models for posts,
-# comments, and moderation, including the supported categories and scopes.
+# Prompt summary: Update the request and response schemas for secured posts,
+# comments, and moderation while preserving the existing API behavior.
 # Estimated AI contribution: 80%
-# Human verification: I ran the API integration tests covering post
-# categories and scopes, comment requests, and moderation.
+# Human verification: I ran the integration suite covering post and comment
+# requests, visibility, and moderation responses. All 12 tests passed.
 
 
 from datetime import datetime

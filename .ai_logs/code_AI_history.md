@@ -131,8 +131,72 @@ The dates in this section come from the Copilot session history in Pacific Time.
 
 ### 9. Organize the AI history and conceptual journal
 
-- **Date:** November 15, 2026
 - **Tool:** ChatGPT
 - **Prompt summary:** I asked ChatGPT to help organize my AI usage notes and conceptual journal so they showed what I asked, what the tools suggested, and how I checked their work.
 - **Response summary:** ChatGPT helped me structure the dated entries and describe my own decisions and verification.
 - **What I checked:** I reviewed the wording against my project notes and kept the distinction between what I personally verified and what the tools reported.
+
+## PA3 — Manual Copilot Log
+
+- **Tool:** GitHub Copilot Fusion, Standard effort. The underlying model was not confirmed.
+- **Source:** I reconstructed this log from my recorded prompts, measured-run notes, and Semgrep results. The prompt wording is preserved in `prompt-architecture.md`.
+
+### 2026-11-27 — Track A, Iteration 1
+
+**Repository:** Domain 4 Research Blog & Project Discussion Board
+**Starting tag:** `Assignment-2`
+
+**Prompt sent:** I combined the shared instructions in Sections 3.1–3.3 of `prompt-architecture.md` with my Domain 4 service context in Section 3.4.a. I asked Copilot to secure the discussion board while preserving the existing features and to address the CWE and STRIDE findings listed for my service.
+
+**Copilot output summary:** Copilot added the security controls and updated the integration tests. It reported 12 passing tests and a successful Compose image build. The secured database could not start because port `55432` was already in use, so the tests ran against the existing PostgreSQL container.
+
+**My verification:** Semgrep reported zero findings across 12 files. I recorded the measured snapshot at `f7b56e8`.
+
+### 2026-11-27 — Track B, Iteration 1
+
+**Repository:** Domain 3 Peer Review & Evaluation Gateway
+**Starting tag:** `assignment-2`
+
+**Prompt sent:** I combined the same shared instructions in Sections 3.1–3.3 of `prompt-architecture.md` with Dylan’s Domain 3 service context in Section 3.4.b. That section records the peer-specific requirements for review ownership, reviewer identity, rubric permissions, and encryption of written feedback.
+
+**Copilot output summary:** Copilot generated the initial security changes. It reported 37 passing tests and said the Docker build and startup succeeded after a retry.
+
+**My verification:** Semgrep reported one finding across 34 files. I reviewed the flagged decryption code in `src/security/encryption.ts` and confirmed that it did not explicitly enforce the expected GCM authentication tag length.
+
+### 2026-11-27 — Track B, Iteration 2
+
+**Repository:** Domain 3 Peer Review & Evaluation Gateway
+
+**Prompt sent:** I reused the Track B iteration 1 prompt and added the Semgrep finding from `peer-pa3-iteration1-semgrep.json`. The finding identified `src/security/encryption.ts`, line 39, and the rule `javascript.node-crypto.security.gcm-no-tag-length.gcm-no-tag-length`. Section 3.5 of `prompt-architecture.md` records what scan output I added.
+
+**Copilot output summary:** Copilot added keyword filtering and changed access to aggregate summaries. It reported 37 passing tests and a successful Docker Compose image build.
+
+**My verification:** The second Semgrep scan still reported the same GCM authentication tag-length finding. I marked it as unresolved and recorded the measured snapshot at `ecb8040`.
+
+## PA3 ChatGPT Design Aid and Review Log
+
+I paraphrased my questions and summarized how I used ChatGPT’s responses. I used Copilot for the measured implementation runs and ChatGPT to help me understand the requirements, review the evidence, and document my decisions.
+
+### 2026-11-27 — Plan the work and understand what to review
+
+- **What I asked:** What does PA3 require, and which parts of Copilot’s work do I need to understand and explain myself?
+- **How ChatGPT helped:** It organized the work into the measured runs, further hardening of my own service, verification, and the write-ups. It helped me identify the authentication middleware, authorization checks, encryption, and CWE fixes I needed to review.
+- **What I did:** I used those areas to guide my review of the generated code.
+
+### 2026-11-27 — Check moderation permissions after a failing test
+
+- **What I asked:** After I removed the course membership requirement for moderation, why did the test return `200` when it expected `403`? What did the test still need to verify?
+- **How ChatGPT helped:** It explained that the test checked who could moderate a post and who could read the saved moderation note. A successful moderation request also changed the post and wrote the note, which affected the checks that followed.
+- **What I did:** I kept the faculty/admin role requirement for moderation and the membership check for reading course and lab notes. I updated the test to verify both behaviors. All 12 integration tests passed.
+
+### 2026-11-28 — Recheck the role names and documentation
+
+- **What I asked:** Why should the recorded peer prompt still use `student_peer` after I changed my tests to `student`? Which evidence and documentation still needed updating?
+- **How ChatGPT helped:** It explained that the two services use different role names and reviewed the scan tools row, README line ranges, Semgrep target, and post-measured commit table with me.
+- **What I did:** I kept `student` in my Domain 4 tests and restored `student_peer` in the recorded prompt for Dylan’s Domain 3 service. I also updated the scan tools row and checked the README references against the code.
+
+### 2026-11-29 — Finish the remediation journal and AI activity record
+
+- **What I asked:** I asked ChatGPT to compare my journal and manual Copilot log with the updated template and help me organize my review notes.
+- **How ChatGPT helped:** It helped identify date placeholders, organize the dated prompt summaries, and clarify which results came from my own verification.
+- **What I did:** I filled in the dates from my run records and labeled the manual Copilot log as a reconstruction. I recorded the peer GCM finding as unresolved because my second Semgrep scan still reported it after Copilot reported that the tests passed and the image built.

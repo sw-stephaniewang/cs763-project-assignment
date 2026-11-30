@@ -1,10 +1,10 @@
 # Stack: Python, SQLAlchemy, PostgreSQL
 # Tool: GitHub Copilot Agent mode
-# Prompt summary: Define the database models for posts, comments,
-# and the associations that link projects to courses and labs.
+# Prompt summary: Update the post and comment models for verified ownership,
+# moderation state, encrypted notes, and security audit events.
 # Estimated AI contribution: 80%
-# Human verification: I ran the integration tests covering saved posts,
-# nested replies, and timelines that include associated projects.
+# Human verification: I reviewed the model fields and ran the integration suite
+# covering ownership, moderation, and audit events. All 12 tests passed.
 
 
 from datetime import datetime

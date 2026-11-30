@@ -2,7 +2,7 @@
 # Tool: GitHub Copilot Agent mode
 # Prompt summary: Configure PostgreSQL explicitly and initialize the schema.
 # Estimated AI contribution: 90%
-# Human verification: Pending integration tests.
+# Human verification: I reviewed the required DATABASE_URL configuration and ran the integration suite against PostgreSQL. All 12 tests passed.
 
 import os
 from collections.abc import Iterator

@@ -2,11 +2,10 @@
 
 ## AI Usage and Review
 
-- **AI tool:** GitHub Copilot.
-- **Estimated AI contribution:** 90% of the implementation and tests.
-- **Human review:** Review the security behavior, configuration, migration, and test evidence before submission or deployment.
-- **Source headers:** Updated and new source files identify AI contribution and review status.
-- **Commit labels:** No commit was created in this session.
+- **AI tools:** I used GitHub Copilot to help implement the PA3 security changes and update the integration tests. I used ChatGPT to review the evidence and organize the documentation.
+- **Estimated AI contribution:** Approximately 90% of the implementation and tests.
+- **Human review:** I reviewed the authorization checks, corrected the Domain 4 test role to `student`, and verified that faculty can moderate a course post without a membership mapping while access to its moderation note remains scoped. I reran the integration suite and all 12 tests passed.
+- **AI activity and commit records:** The PA3 prompt and review history is in `.ai_logs/code_AI_history.md`. Section 5 of `prompt-architecture.md` records the post-measured changes and their commit hashes. Both files are relative to the repository root.
 
 ## Overview
 
@@ -84,10 +83,10 @@ The integration suite obtains signed access and negative-test tokens from the co
 
 - Any authenticated user can create regular posts/comments and read active or reported content.
 - Post/comment owners and admins can update or delete their records. Denied row-level operations return `404` to avoid confirming a record exists.
-- Only `faculty_instructor` or `admin` may create Academic Announcements or moderate. Role failures return `403`; faculty moderation of course/lab-scoped records additionally checks the local membership JSON settings below. Client-supplied role headers are ignored.
+- Only `faculty_instructor` or `admin` may create Academic Announcements or moderate posts and comments. Role failures return `403`. Client-supplied role headers are ignored.
 - Only the hidden record's author, faculty instructors, and admins can see `hidden_by_moderator` content. Other callers receive `404` for direct reads and do not receive hidden rows in lists, searches, timelines, or comment downloads.
 - Only admins and faculty instructors assigned to the record's course/lab receive decrypted moderation notes. Project-scoped notes are available to faculty instructors. Authors may see their hidden record, but its moderation note remains redacted.
-- `MOCK_COURSE_MEMBERSHIPS_JSON` and `MOCK_LAB_MEMBERSHIPS_JSON` are local mock mappings from JWT `sub` values to arrays of assigned UUID strings, for example `{"faculty-alice":["00000000-0000-0000-0000-000000000001"]}`. The default empty mappings deny non-admin faculty moderation of course/lab-scoped records. They do not restrict active-content reads.
+- `MOCK_COURSE_MEMBERSHIPS_JSON` and `MOCK_LAB_MEMBERSHIPS_JSON` map JWT `sub` values to arrays of assigned UUID strings. These mappings determine which course- and lab-scoped moderation notes faculty instructors can read.
 
 ## Resource and audit controls
 
@@ -99,28 +98,27 @@ The integration suite obtains signed access and negative-test tokens from the co
 
 ## Security implementation locations
 
-- JWT JWKS lookup, RS256/ES256 allowlist, required `exp`/`iss`/`aud`/`sub`/`roles` claims, and claim validation: `app/security.py` lines **25–134**.
-- Record ownership and hidden-record visibility helpers: `app/main.py` lines **121–215**.
-- Post update/delete row-level checks: `app/main.py` lines **392–431**.
-- Comment update/delete row-level checks: `app/main.py` lines **606–647**.
-- List/search/export hidden-content filtering: `app/main.py` lines **290–387** and **475–582**. Timeline filtering: `app/main.py` lines **780–833**.
-- Moderation authorization: `app/main.py` lines **232–243** for scope checks, **653–703** for the post and comment report handlers, and **710–774** for the dedicated moderation handlers.
-- AES-256-GCM note encryption/decryption and moderator access checks: `app/security.py` lines **137–162**, **199–201**; response filtering: `app/main.py` lines **93–119**.
-- Comment export row/byte/depth caps: `app/main.py` lines **53–55**, **151–194**, and **475–582**.
-- Database configuration, migration, and audit model: `app/database.py`, `app/models.py`.
+- JWT signature verification, the RS256/ES256 allowlist, and claim validation are in `app/security.py` lines **30–139**.
+- Record ownership and hidden-record visibility helpers are in `app/main.py` lines **120–213**. The `can_view_hidden` helper is at lines **88–89**.
+- Post update/delete row-level checks are in `app/main.py` lines **378–416**.
+- Comment update/delete row-level checks are in `app/main.py` lines **592–632**.
+- List/search and export filtering are in `app/main.py` lines **276–371** and **461–568**. Timeline filtering is in lines **764–817**.
+- Moderation-note key loading, encryption, and decryption are in `app/security.py` lines **142–167**. The note-read permission check is in lines **204–207**, and response filtering is in `app/main.py` lines **92–118**.
+- Moderation role checks in `app/main.py` are in `report_discussion_post`, `report_discussion_comment`, `moderate_discussion_post`, and `moderate_discussion_comment`.
+- Comment export row, byte, and depth caps are in `app/main.py` lines **52–54**, **150–193**, and **461–568**.
+- Database configuration, migration, and the audit model are in `app/database.py` and `app/models.py`.
 
 ## Verification record
 
-- Post-measured integration test run (`python -m pytest -q tests/discussion_posts_integration.py`): **12 passed, 1 warning in 3.15 seconds**. The warning came from Starlette's test client using a deprecated AnyIO alias. The suite verifies that a `student_peer` receives `403` and leaves both report statuses unchanged, and that a faculty instructor can still report a post and a comment.
+- Post-measured integration test run (`python -m pytest -q tests/discussion_posts_integration.py`) finished with **12 passed, 1 warning in 2.69 seconds**. The warning came from Starlette's test client using a deprecated AnyIO alias. The suite verifies that a `student` receives `403` on report actions, that faculty can report posts and comments, and that faculty can moderate a course post without a membership mapping while access to the moderation note remains scoped.
 - `docker compose -f secure-codebase/docker-compose.yml config --quiet`: passed.
 - `docker compose -f secure-codebase/docker-compose.yml build`: passed; `secure-codebase-app` built successfully.
 - `python3 -m compileall -q secure-codebase/app secure-codebase/tests` and `git diff --check -- secure-codebase`: passed.
 - Earlier integration attempts failed while updating expectations for hidden-thread reply blocking and while fixing a test's missing `project_id`; a later attempt found a search assertion using a non-unique keyword against persistent test data. The behavior/test setup was corrected and the final full run passed.
 - Starting the new Compose database failed because port `127.0.0.1:55432` was already held by the existing healthy `functional-codebase-db-1` container. Integration tests ran against that existing PostgreSQL instance; the secured service image itself built successfully.
+- The post-measured Trivy filesystem scan of `secure-codebase/` reported 0 findings in `requirements.txt`. The raw report is in `evidence/pa3-secure-trivy.json` at the repository root.
 
-## Remaining work
+## Deployment notes
 
-- Replace the course mock issuer with the institution's real identity provider before deployment; the mock issuer and test keys are local-test-only.
-- Configure and manage production database credentials and the moderation encryption key outside source control, with a documented key-rotation/re-encryption procedure.
-- Reconcile existing rows marked `legacy:unknown` with verified owners before relying on author-only hidden access or edits for those rows.
-- The Compose database port is currently the PA2 port `55432`; stop the existing container or choose a free host port before starting both Compose projects together.
+- Use the course mock issuer and test keys for local testing only. Configure the institution's identity provider before deployment.
+- Store production database credentials and the moderation encryption key outside source control. Document how to rotate the key and re-encrypt existing moderation notes.
