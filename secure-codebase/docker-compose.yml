@@ -3,6 +3,7 @@
 # Prompt summary: Configure the secured app and PostgreSQL with explicit runtime settings and local ports.
 # Estimated AI contribution: 90%
 # Human verification: Compose configuration and image build passed. The secured database startup hit a local port conflict, so integration tests used the existing PostgreSQL container.
+# PA4 change: moved the DB host port to 55433 so it can run at the same time as the naive stack.
 
 services:
   db:
@@ -12,7 +13,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-discussion_app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:55433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d discussion_board"]
       interval: 2s

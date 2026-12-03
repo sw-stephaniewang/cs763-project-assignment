@@ -1,3 +1,10 @@
+# Stack: Docker Compose, FastAPI, PostgreSQL
+# Tool: Claude (chat)
+# Prompt summary: Add an app service so the Phase 2 naive app runs in Docker
+# next to the secure app for PA4. Reuses the secure-codebase Dockerfile.
+# Estimated AI contribution: 60%
+# Human verification: Checked both apps running at the same time with docker ps.
+
 services:
   db:
     image: postgres:16-alpine
@@ -12,3 +19,16 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+
+
+  app:
+    build:
+      context: .
+      dockerfile: ../secure-codebase/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/discussion_board
+    ports:
+      - "127.0.0.1:8001:8000"
