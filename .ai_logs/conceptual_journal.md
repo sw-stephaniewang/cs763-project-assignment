@@ -85,3 +85,35 @@ Dates indicate when I reviewed, shared, or documented the evidence. They identif
 | November 14, 2026 (result documented)       | MF-1 — Post authorization                      | Reviewed the handlers and checked the running application locally.                               | The update returned `200 OK` and showed a changed title and author handle. A separate deletion returned `204 No Content`. Both were accepted without credentials. |
 | November 14, 2026 (finding documented)      | MF-2 — Comment export                          | Reviewed the comment query and text response assembly.                                           | The query has no row limit, and the export has no output-size cap. Runtime resource usage was not measured.                                                       |
 | November 14, 2026 (finding documented)      | MF-3 — Database configuration                  | Reviewed `DEFAULT_DATABASE_URL` and how the database engine selects it.                          | The engine uses fixed development credentials when `DATABASE_URL` is unset. Exposure outside local development was not established.                               |
+
+---
+
+# Phase 4 — DAST, Penetration Testing, and Synthesis
+
+- **AI usage:** I used Claude to help set up both Docker builds, configure the ZAP scans, plan the manual tests, and organize the PA4 documents. I used ChatGPT to revise the wording. I ran the scans and manual tests myself and wrote down what I observed. My prompt and response summaries are in `code_AI_history.md` under “PA4 — DAST Testing and Documentation Log.”
+
+## 5. Cognitive Reflection — Dynamic Testing and What the Scanners Missed
+
+In Phases 2 and 3, I spent most of my time reading code, reviewing scan findings, and running integration tests. In Phase 4, I sent requests to both running versions and compared what they actually returned.
+
+I expected ZAP to show a clearer difference between the two builds. Both scans completed with zero failures and reported the same two low-severity header warnings. When I checked the Phase 3 logs, I saw many `422` responses. FastAPI rejected those requests during input validation, so they did not reach the code that checks who can edit or moderate a post.
+
+The ownership test helped me understand what the scan missed. A request can have valid input and come from a logged-in student, but the app still needs to check whether that student owns the post. I used my PA2 findings and PA3 STRIDE analysis to pick manual cases that checked those rules directly.
+
+## 6. Manual Exploitation Log (Hand-Run Against the Live Containers)
+
+I ran these checks with cURL against both live containers and recorded the HTTP responses myself. For the ownership case, I also read the posts again to see what each app had saved. The full test record is in `exploit-validation-log.md`.
+
+| Date       | Test I ran            | What I checked                                                                                                        | Phase 2 result                                        | Phase 3 result                                         |
+| ---------- | --------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------ |
+| 2026-12-03 | Invalid JWTs          | I used seven negative test tokens from the course mock issuer and checked whether each app returned discussion posts. | All seven returned `200` and included posts.          | All seven returned `401`.                              |
+| 2026-12-03 | Post ownership        | I checked whether Bob, a student, could edit Alice’s post and then read the post again to see what was saved.         | The app returned `200` and saved Bob’s edit.          | The app returned `404` and kept Alice’s original text. |
+| 2026-12-03 | Moderator permissions | I checked how each version handled an attempt to hide a post without verified moderator permissions.                  | The app returned `200` and marked the post as hidden. | The app returned `403` and denied the request.         |
+
+## 7. Critical Oversight — Where I Did Not Trust the Output
+
+I kept the Phase 2 application code as it was and only changed the Docker setup so I could run both versions side by side. Before running the cases Claude helped draft, I checked them against my code. For moderation, I confirmed that Phase 2 trusted a role supplied by the caller and that Phase 3 got the role from a verified token.
+
+For the ownership case, I wanted to know whether Alice’s post had actually stayed the same after Bob received `404`. I read it again as Alice and checked that the original title and body were still there.
+
+I used the HTTP responses to verify which requests the secure build blocked. I did not check for an audit entry for every rejected request. That is why I recommended adding logging at the authentication boundary so rejected requests can also be reviewed.
