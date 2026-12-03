@@ -7,6 +7,7 @@
 - **ChatGPT:** I used ChatGPT to help explain the PA2 findings and organize the documentation. For PA3, I used it to work through the requirements, review the verification evidence, and draft and revise the project documents.
 - **Claude:** I used Claude to interpret my PA2 scan results and review the SAST report. For PA3, I used it to review my repository, documentation, and verification evidence before pushing.
 - **My work:** I reviewed the generated code, checked the results against the assignment requirements, corrected the authorization behavior and test roles in my own service, reran the tests, and recorded which findings remained open.
+- **PA4:** I used Claude to help set up the side-by-side Docker deployment, configure the OWASP ZAP scans and the Replacer token, design the manual exploit cases from my PA2/PA3 findings, and draft the PA4 documents. I used ChatGPT to revise the wording. I ran every scan and exploit myself and recorded the results.
 
 ## GitHub Copilot
 
@@ -212,3 +213,27 @@ I paraphrased my questions and summarized how I used ChatGPT’s responses. I us
 - **What I asked:** I asked ChatGPT how to apply feedback to the PA2 diagram and STRIDE matrix.
 - **How ChatGPT helped:** It suggested showing posts and timelines, comments, reporting and moderation, and comment export as separate processes, along with database configuration and application logs.
 - **What I checked:** I checked that each of those areas had a matching STRIDE row and that the diagram showed the application using the database URL to open its PostgreSQL connection. I committed the revision on `pa3-own` in `5567575`.
+
+
+## PA4 — DAST Testing and Documentation Log
+
+I used Claude to help set up the PA4 tests and scan through my write-ups. I used ChatGPT to revise the wording. I made the Docker Compose changes, ran both builds and scans, and recorded the results from the manual tests myself.
+
+### 2026-12-02 — Run both builds side by side in Docker
+
+- **What I asked:** How could I run both versions at the same time and keep the Phase 2 application code as it was?
+- **How Claude helped:** Claude pointed out that my Phase 2 Compose file only started PostgreSQL and that both databases used the same host port. It suggested adding the Phase 2 app to Compose using the existing Dockerfile from the secure build and changing the secure database’s host port.
+- **What I did and checked:** I made both Compose changes and used `docker ps` to check that both apps and both databases were running. The Phase 2 app used `localhost:8001`, and the Phase 3 app used `localhost:8000`. My changes were limited to the Docker setup.
+
+### 2026-12-02 — Set up the mock issuer and run the ZAP scans
+
+- **What I asked:** How could I scan both apps in Docker and give ZAP access to the Phase 3 endpoints that require a token?
+- **How Claude helped:** Claude explained how to point ZAP at each app’s OpenAPI definition and use the Replacer add-on to send a bearer token. It also suggested checking the app logs after the scan.
+- **What I did and checked:** I started the course mock issuer, got a `student` token that was valid for two hours, and ran both scans. Both completed with zero scan failures and the same two low-severity header warnings. I checked the Phase 3 logs and saw that ZAP reached protected endpoints. Many requests still returned `404` or `422`, and the `401` I saw came from my own request without a token.
+
+### 2026-12-02 to 2026-12-03 — Plan and run the manual tests
+
+- **What I asked:** Which cases from my PA2 findings and PA3 STRIDE analysis could I compare on the two running builds?
+- **How Claude helped:** Claude helped me choose three cases: invalid JWTs, post ownership, and moderation permissions. It drafted the cURL commands and pointed me to the checks in `security.py` and `main.py`. It also pointed out that the secure app returns `404` when the ownership check denies a request.
+- **What I did and checked:** I ran all three cases against both containers and recorded the status codes and responses in `exploit-validation-log.md`. Phase 2 exposed the issue in each case, and Phase 3 blocked each request I tested. I used the Domain 4 role names in my tests.
+
