@@ -237,3 +237,8 @@ I used Claude to help set up the PA4 tests and scan through my write-ups. I used
 - **How Claude helped:** Claude helped me choose three cases: invalid JWTs, post ownership, and moderation permissions. It drafted the cURL commands and pointed me to the checks in `security.py` and `main.py`. It also pointed out that the secure app returns `404` when the ownership check denies a request.
 - **What I did and checked:** I ran all three cases against both containers and recorded the status codes and responses in `exploit-validation-log.md`. Phase 2 exposed the issue in each case, and Phase 3 blocked each request I tested. I used the Domain 4 role names in my tests.
 
+### 2026-12-03 — Where I questioned the AI's suggestions
+
+- **What I asked:** Claude suggested making a new Dockerfile for the Phase 2 app. I asked if I could use the Dockerfile I already had.
+- **What Claude expected:** For the ownership test, Claude thought Phase 3 would return `403` when Bob tried to edit Alice’s post.
+- **What I did and checked:** I reused the Phase 3 Dockerfile and changed one database port. That let me run both apps without editing the Phase 2 application code. When I ran the ownership test, I got `404`. I recorded that result and checked the code. The app uses `404` for denied edits to avoid giving away whether the post exists.
