@@ -214,7 +214,6 @@ I paraphrased my questions and summarized how I used ChatGPT’s responses. I us
 - **How ChatGPT helped:** It suggested showing posts and timelines, comments, reporting and moderation, and comment export as separate processes, along with database configuration and application logs.
 - **What I checked:** I checked that each of those areas had a matching STRIDE row and that the diagram showed the application using the database URL to open its PostgreSQL connection. I committed the revision on `pa3-own` in `5567575`.
 
-
 ## PA4 — DAST Testing and Documentation Log
 
 I used Claude to help set up the PA4 tests and scan through my write-ups. I used ChatGPT to revise the wording. I made the Docker Compose changes, ran both builds and scans, and recorded the results from the manual tests myself.

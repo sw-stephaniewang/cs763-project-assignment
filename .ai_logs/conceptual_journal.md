@@ -117,3 +117,7 @@ I kept the Phase 2 application code as it was and only changed the Docker setup 
 For the ownership case, I wanted to know whether Alice’s post had actually stayed the same after Bob received `404`. I read it again as Alice and checked that the original title and body were still there.
 
 I used the HTTP responses to verify which requests the secure build blocked. I did not check for an audit entry for every rejected request. That is why I recommended adding logging at the authentication boundary so rejected requests can also be reviewed.
+
+There were two times in Phase 4 when I questioned what the AI suggested. First, it told me to create a new Dockerfile for the Phase 2 app. I asked if there was a simpler way. I reused the Phase 3 Dockerfile and changed one database port so I could run both apps at the same time without editing the Phase 2 application code.
+
+The second time was during the post ownership test. The AI expected Phase 3 to return 403 when Bob tried to edit Alice’s post. When I ran the test, I got 404. I recorded the response I actually saw and checked the code to understand why. The app returns 404 on purpose so the response doesn’t give away whether the post exists.
