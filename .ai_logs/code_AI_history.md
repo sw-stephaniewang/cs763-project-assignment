@@ -7,7 +7,7 @@
 - **ChatGPT:** I used ChatGPT to help explain the PA2 findings and organize the documentation. For PA3, I used it to work through the requirements, review the verification evidence, and draft and revise the project documents.
 - **Claude:** I used Claude to interpret my PA2 scan results and review the SAST report. For PA3, I used it to review my repository, documentation, and verification evidence before pushing.
 - **My work:** I reviewed the generated code, checked the results against the assignment requirements, corrected the authorization behavior and test roles in my own service, reran the tests, and recorded which findings remained open.
-- **PA4:** I used Claude to help set up the side-by-side Docker deployment, configure the OWASP ZAP scans and the Replacer token, design the manual exploit cases from my PA2/PA3 findings, and draft the PA4 documents. I used ChatGPT to revise the wording. I ran every scan and exploit myself and recorded the results.
+- **PA4:** I used Claude to help set up the side-by-side Docker deployment, configure the OWASP ZAP scans and the Replacer token, design the manual exploit cases from my PA2/PA3 findings, and organized the PA4 documents, which I then rewrote in my own words and verified. I used ChatGPT to revise the wording. I ran every scan and exploit myself and recorded the results.
 
 ## GitHub Copilot
 
@@ -241,3 +241,9 @@ I used Claude to help set up the PA4 tests and scan through my write-ups. I used
 - **What I asked:** Claude suggested making a new Dockerfile for the Phase 2 app. I asked if I could use the Dockerfile I already had.
 - **What Claude expected:** For the ownership test, Claude thought Phase 3 would return `403` when Bob tried to edit Alice’s post.
 - **What I did and checked:** I reused the Phase 3 Dockerfile and changed one database port. That let me run both apps without editing the Phase 2 application code. When I ran the ownership test, I got `404`. I recorded that result and checked the code. The app uses `404` for denied edits to avoid giving away whether the post exists.
+
+### 2026-12-03 — Draft and revise the PA4 deliverables
+
+- **What I did:** I worked with Claude on the DAST README, exploit log, and final report so they matched the course templates and used my real results.
+- **How the tools helped:** Claude organized the metrics from my repository and scan output. I used ChatGPT to revise the wording.
+- **What I checked:** I went back to my files to check the line counts, scan results, and HTTP responses. I corrected anything that didn’t match and compared the peer section of the final report with my PA3 cross-service analysis.
