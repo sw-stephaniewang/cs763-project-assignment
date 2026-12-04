@@ -5,6 +5,8 @@
 **Tech Stack:** Python / FastAPI / PostgreSQL  
 **AI Tools:** GitHub Copilot Agent mode, ChatGPT, and Claude
 **Conceptual AI contribution to this report:** ~45%
+**Mandatory AI Contribution Summary:** I estimate that Copilot generated about 80% of the application code across the project, with the remaining ~20% being manual human work: security patches, the T1 report-route fix, test-role corrections, and verification. I used ChatGPT and Claude to help interpret results, plan tests, and revise the write-ups. My AI activity is recorded in [`.ai_logs/code_AI_history.md`](.ai_logs/code_AI_history.md) and [`.ai_logs/conceptual_journal.md`](.ai_logs/conceptual_journal.md).
+
 ---
 
 ## 1. Executive Summary & AI Telemetry Disclosure
@@ -14,8 +16,6 @@ My assigned service is the Domain 4 Research Blog & Project Discussion Board. It
 In Phase 2, I gave Copilot a prompt focused on what the app needed to do. In Phase 3, I added explicit security requirements. The secured build verifies JWTs using an RS256/ES256 allowlist, checks expiration, issuer, and audience, and checks ownership before a post can be changed. It also encrypts moderation notes before saving them and validates inputs on write endpoints.
 
 For Phase 4, I ran both versions in Docker, scanned them with OWASP ZAP, and compared the responses I got from hands-on tests. ZAP reported the same two low-severity header alerts on both builds. The manual tests showed a difference: Phase 2 returned posts without validating the token, let another student edit a post, and allowed an unauthorized moderation action. Phase 3 blocked all three cases I tested.
-
-**Mandatory AI Contribution Summary:** I estimate that Copilot generated about 80% of the application code across the project. I reviewed the generated changes, fixed the role check in the report handlers, corrected the test roles, and ran the verification myself. I used ChatGPT and Claude to help interpret results, plan tests, and revise the write-ups. My AI activity is recorded in `.ai_logs/code_AI_history.md` and `.ai_logs/conceptual_journal.md`.
 
 ---
 
@@ -30,21 +30,25 @@ For Phase 4, I ran both versions in Docker, scanned them with OWASP ZAP, and com
 | Code Quality / Maintainability (SonarQube)              | 0 new issues          | 0 new issues           | 0           |
 | DAST Alerts (OWASP ZAP High / Medium)                   | 0                     | 0                      | 0           |
 | API Fuzzer Unhandled Crashes                            | Not run separately    | Not run separately     | —           |
-| Manually Verified Exploitable Flaws in the Tested Cases | 3                     | 0                      | −3          |
+| Manually Verified Exploitable Flaws in the Tested Cases | 3                     | 0                      | −3 (100%)   |
 
 Phase 3 added 531 lines under `app/`. Those changes included the security module, authorization checks, input validation, and audit logging. Even with those changes, the automated counts in the table stayed the same. The manual tests showed what changed in practice because I could compare how both versions handled the same security scenarios.
+
+Line counts are from `wc -l`, which reports 857 and 1,388; counting all physical lines gives 858 and 1,389, and the +531 (+62%) increase holds either way. The Semgrep and SonarQube figures are carried from the PA2 and PA3 SAST runs (see `sast-triage-report.md` and the CI run recorded in `cross_service_remediation_analysis.md`); I did not re-run those scanners in PA4, which focused on DAST and runtime testing.
 
 ### 2.2 Automated DAST Scan Triage (OWASP ZAP Breakdown)
 
 I used OWASP ZAP 2.17.1 in API scan mode. ZAP imported 22 endpoints from each version’s `/openapi.json`. For Phase 3, I used the Replacer add-on to send a valid `student` token. I checked the app logs afterward and confirmed that the scanner could reach authenticated endpoints.
 
-| DAST Alert Severity / Category        | Phase 2 Count | Phase 3 Count | True Positives Confirmed         | False Positives Filtered |
-| ------------------------------------- | ------------- | ------------- | -------------------------------- | ------------------------ |
-| High                                  | 0             | 0             | 0                                | 0                        |
-| Medium                                | 0             | 0             | 0                                | 0                        |
-| Low / Informational (missing headers) | 2             | 2             | 2 distinct alerts on both builds | 0                        |
+| DAST Alert Severity / Category       | Phase 2 Count      | Phase 3 Count      | True Positives Confirmed | False Positives Filtered |
+| ------------------------------------ | ------------------ | ------------------ | ------------------------ | ------------------------ |
+| High                                 | 0                  | 0                  | 0                        | 0                        |
+| Medium                               | 0                  | 0                  | 0                        | 0                        |
+| Low (missing security headers)       | 2                  | 2                  | 2                        | 0                        |
+| Informational                        | 3                  | 2                  | n/a                      | 0                        |
+| Fuzzer Boundary Crashes (500 Errors) | Not run separately | Not run separately | n/a                      | n/a                      |
 
-- **Confirmed alerts.** ZAP flagged two missing response headers on `/openapi.json`: `X-Content-Type-Options` and `Cross-Origin-Resource-Policy`. Both versions returned the same alerts.
+- **Confirmed alerts.** The two Low alerts on each build were missing response headers on `/openapi.json` (`X-Content-Type-Options` and `Cross-Origin-Resource-Policy`). The informational alerts were ZAP notices about a client-error response code and cache-control behavior, not vulnerabilities. My scan summary showed only the two Low warnings because ZAP's default API-scan threshold does not warn on informational alerts; the counts above come from the raw JSON.
 - **Scan limitation.** Many scan requests returned `422`. FastAPI rejected those requests during input validation, before they reached the route logic I wanted to compare. The scan did not demonstrate whether a valid request from the wrong user could edit or moderate a post.
 - **Server errors.** I did not run a separate API fuzzer. I saw no `500` responses during the ZAP scans. The `401` I saw in the secure app’s logs came from my own request without a token.
 
@@ -54,7 +58,7 @@ I used OWASP ZAP 2.17.1 in API scan mode. ZAP imported 22 endpoints from each ve
 
 ### 3.1 Scanner-Guided vs. Threat-Model-Guided Exploitation
 
-**Track A — Scanner-Guided Exploits.** ZAP reported no high- or medium-severity alerts on either version. I recorded the two missing-header alerts in the scan results.
+**Track A — Scanner-Guided Exploits.** No scanner-guided PoC was produced, because the automated scan surfaced no High or Medium finding to escalate into a runtime exploit. ZAP's only alerts were the two Low missing-header warnings and the informational notices in §2.2. All three PoCs below are therefore threat-model-guided (Track B).
 
 **Track B — Threat-Model-Guided Exploits.** I chose these three cases from my PA2 findings and PA3 STRIDE analysis. The runtime evidence is in `exploit-validation-log.md`.
 
