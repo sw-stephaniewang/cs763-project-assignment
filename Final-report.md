@@ -4,7 +4,7 @@
 **Author:** Stephanie Wang  
 **Tech Stack:** Python / FastAPI / PostgreSQL  
 **AI Tools:** GitHub Copilot Agent mode, ChatGPT, and Claude
-- **Estimated conceptual AI contribution:** 45%
+**Conceptual AI contribution to this report:** ~45%
 ---
 
 ## 1. Executive Summary & AI Telemetry Disclosure
