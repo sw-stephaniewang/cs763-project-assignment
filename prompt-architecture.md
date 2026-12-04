@@ -95,6 +95,8 @@ In the `secure-codebase/` README, list the file paths and line ranges for JWT si
 
 My project is the Domain 4 Research Blog and Project Discussion Board. It uses Python, FastAPI, and PostgreSQL. The main records the app needs to protect are root posts and their comments. The field that needs encryption is the moderation note, which records why a moderator flagged or hid a post or comment.
 
+**Primary resource (Domain 4):** the discussion post.
+
 - Save the verified caller's `sub` as `author_sub` when they create a post or comment.
 - Any authenticated user can create regular posts and comments and read active content.
 - Only the author or an admin can update or delete a post or comment.
@@ -116,7 +118,9 @@ Address these three STRIDE threats from Section 2.2:
 
 #### 3.4.b Peer Repository
 
-Dylan Vieira's project is the Domain 3 Peer Review and Evaluation Gateway. TThe project uses Node.js 24, TypeScript, Express 5, and PostgreSQL 17. The field that needs encryption is the written review feedback.
+Dylan Vieira's project is the Domain 3 Peer Review and Evaluation Gateway. The project uses Node.js 24, TypeScript, Express 5, and PostgreSQL 17. The field that needs encryption is the written review feedback.
+
+**Primary resource (Domain 3):** the peer review.
 
 - A `faculty_instructor` or `student_peer` can submit reviews. Set the review type from the verified role and save the caller's verified `sub` as `reviewer_sub`.
 - A reviewer can read, update, or delete their own reviews. Faculty instructors can read reviews and reports for projects in the courses or labs they teach.
